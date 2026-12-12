@@ -1,6 +1,6 @@
 import SwiftUI
 
-@main struct FearnVillaFireplace: App {
+@main struct MandNFireplace: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
