@@ -22,7 +22,6 @@ struct VideoPlayerController: UIViewControllerRepresentable {
         #if os(tvOS)
 //        controller.playbackControlsIncludeTransportBar = false
         controller.playbackControlsIncludeInfoViews = false
-        #endif
         
         let volumeImage = UIImage(systemName: "speaker.wave.2")
         audioPlayer.volume = Float(volume)
@@ -41,6 +40,7 @@ struct VideoPlayerController: UIViewControllerRepresentable {
                              children: volumeActions)
         
         controller.transportBarCustomMenuItems = [volumeMenu]
+        #endif
         
         return controller
     }
