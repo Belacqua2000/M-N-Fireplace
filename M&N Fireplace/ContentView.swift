@@ -25,6 +25,7 @@ struct ContentView: View {
             try? await setupAudioSession()
             startPlayback()
         }
+        .onAppear(perform: startPlayback)
         .onDisappear {
             player?.pause()
         }
