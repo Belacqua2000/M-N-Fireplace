@@ -7,6 +7,7 @@ struct ContentView: View {
     @State private var player: AVQueuePlayer?
     @State private var playerLooper: AVPlayerLooper?
     @State private var audioPlayer: AVAudioPlayer?
+    @State private var playbackObservation: NSKeyValueObservation?
     
     var body: some View {
         VStack {
@@ -18,16 +19,21 @@ struct ContentView: View {
                 #endif
             }
         }
-        
         .ignoresSafeArea()
         .task {
             setupPlayer()
             try? await setupAudioSession()
             startPlayback()
         }
+        .onChange(of: player?.timeControlStatus, initial: true) {
+            if #available(iOS 26, macOS 26, tvOS 26, visionOS 26, *) {
+                updateAudioPlayback()
+            }
+        }
         .onAppear(perform: startPlayback)
         .onDisappear {
             player?.pause()
+            audioPlayer?.pause()
         }
     }
     
@@ -63,9 +69,13 @@ struct ContentView: View {
             return
         }
         
-        audioPlayer = try AVAudioPlayer(contentsOf: url)
-        
-        audioPlayer?.numberOfLoops = -1
+        let audioPlayer = try AVAudioPlayer(contentsOf: url)
+        audioPlayer.numberOfLoops = -1
+        self.audioPlayer = audioPlayer
+
+        if #unavailable(iOS 26, macOS 26, tvOS 26, visionOS 26), let player {
+            observePlayback(of: player, audioPlayer: audioPlayer)
+        }
         
         #if !os(macOS)
         if #available(anyAppleOS 27.0, *) {
@@ -76,16 +86,39 @@ struct ContentView: View {
         #endif
     }
     
+    private func observePlayback(of player: AVPlayer, audioPlayer: AVAudioPlayer) {
+        playbackObservation = player.observe(\.timeControlStatus, options: [.initial, .new]) { _, change in
+            let shouldPlayAudio = change.newValue == .playing
+            DispatchQueue.main.async {
+                if shouldPlayAudio {
+                    audioPlayer.play()
+                } else {
+                    audioPlayer.pause()
+                }
+            }
+        }
+    }
+
+    private func updateAudioPlayback() {
+        guard let audioPlayer else { return }
+
+        if player?.timeControlStatus == .playing {
+            audioPlayer.play()
+        } else {
+            audioPlayer.pause()
+        }
+    }
+
     private func startPlayback() {
-        guard let player, let audioPlayer else { return }
-        
+        guard let player, audioPlayer != nil else { return }
+
         player.isMuted = true
         player.play()
-        
-        audioPlayer.play()
+        updateAudioPlayback()
     }
 }
 
 #Preview {
+    let _ = MandNFireplace.enablePlaybackObservation()
     ContentView()
 }
